@@ -233,7 +233,7 @@ def tidy_frame(df):
     df = df.copy()
     df.columns = cols
     for c in df.columns:
-        if df[c].dtype == object and df[c].map(lambda v: isinstance(v, (list, dict, set))).any():
+        if (pd.api.types.is_object_dtype(df[c]) or pd.api.types.is_string_dtype(df[c])) and df[c].map(lambda v: isinstance(v, (list, dict, set))).any():
             df[c] = df[c].map(lambda v: json.dumps(
                 v, ensure_ascii=False) if isinstance(v, (list, dict)) else v)
     return df
@@ -243,7 +243,7 @@ def smart_convert(df):
     """تحويل الأعمدة النصية إلى أرقام/تواريخ عند ملاءمتها (≥ 90%)."""
     df = df.copy()
     for c in df.columns:
-        if df[c].dtype != object:
+        if not (pd.api.types.is_object_dtype(df[c]) or pd.api.types.is_string_dtype(df[c])):
             continue
         s = df[c].dropna()
         if s.empty:
@@ -643,7 +643,7 @@ def page_clean():
             tl = {t.strip().lower() for t in toks.split(",") if t.strip()}
             new = df.copy()
             for c_ in new.columns:
-                if new[c_].dtype == object:
+                if (pd.api.types.is_object_dtype(new[c_]) or pd.api.types.is_string_dtype(new[c_])):
                     new[c_] = new[c_].map(lambda v: np.nan if isinstance(
                         v, str) and v.strip().lower() in tl else v)
             set_df(new, "استبدال رموز الأخطاء بقيم مفقودة")
@@ -661,7 +661,7 @@ def page_clean():
                 new, f"تحويل «{col}» إلى {tgt} (قيم أصبحت مفقودة: {int(new[col].isna().sum()) - before})")
         st.divider()
         st.markdown("**3) تنظيف النصوص**")
-        txt = [c_ for c_ in df.columns if df[c_].dtype == object]
+        txt = [c_ for c_ in df.columns if (pd.api.types.is_object_dtype(df[c_]) or pd.api.types.is_string_dtype(df[c_]))]
         tcols = st.multiselect("الأعمدة النصية", txt)
         ops = st.multiselect("العمليات", ["إزالة المسافات الزائدة", "تحويل لأحرف صغيرة", "توحيد المسافات المتعددة"],
                              default=["إزالة المسافات الزائدة"])
